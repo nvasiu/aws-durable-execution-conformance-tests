@@ -1,0 +1,44 @@
+---
+# 13.49: Distributed map resolves with a failed summary when the reader function cannot be invoked
+description: Distributed map whose reader function does not exist resolves with a failed summary
+  although the terminal state carries no total count
+handler: |
+  Handler starts a distributed map run whose source is a reader function with the fixed name
+  "dmap-reader-not-deployed", and no function with that name exists. The processor is a valid
+  function. The handler does not ask the summary to rethrow and returns {status, successCount,
+  failureCount, readCount, sourceExhausted}.
+invocations: |
+  - Handler starts the distributed map run. The SDK checkpoints DistributedMapStarted, then the
+    invocation completes and the execution suspends. The service records the terminal event, which
+    carries an error and zero counts. The invocation completes returning the projection, and the
+    execution succeeds.
+AsyncInvoke: true
+Input: null
+ExpectedResult:
+  ExecutionStatus: SUCCEEDED
+  Result:
+    status: FAILED
+    successCount: 0
+    failureCount: 0
+    readCount: 0
+    sourceExhausted: false
+ExpectedExecutionHistory:
+  - EventType: DistributedMapStarted
+    SubType: DistributedMap
+    EventId: 2
+    Id: ${ID1}
+    EventTimestamp: '*'
+    DistributedMapStartedDetails:
+      MaxConcurrency: 1
+      Source:
+        Type: READER_FUNCTION
+      Processor:
+        FunctionName: '*'
+  - EventType: InvocationCompleted
+    EventId: 3
+    EventTimestamp: '*'
+    InvocationCompletedDetails: '*'
+  - EventType: InvocationCompleted
+    EventId: 5
+    EventTimestamp: '*'
+    InvocationCompletedDetails: '*'

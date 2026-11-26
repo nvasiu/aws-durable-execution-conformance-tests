@@ -1,0 +1,56 @@
+---
+# 13.17: Distributed map graceful stop ends the run STOPPED
+description: Distributed map whose processor stops the run while handling the first item ends STOPPED,
+  carrying the stop error and a failed result for the item that was retrying
+handler: |
+  Handler invokes the distributed map operation over an inline source of three items, with batch
+  size 1, max-concurrency 1 and inline result collection. On item-0 the processor stops the run
+  with the error type "TestStop", then reports item-0 as failed. The handler returns {status,
+  successCount, failureCount, readCount, totalCount, sourceExhausted, items, errorType}, where
+  items lists each retained result as {itemId, status, errorType} and errorType is the summary
+  error's type.
+invocations: |
+  - Handler invokes the distributed map. The SDK checkpoints DistributedMapStarted (SubType
+    DistributedMap) with batch size 1, the invocation completes, and the execution suspends until
+    the service records the terminal event. The invocation then completes returning the projection.
+AsyncInvoke: true
+Input: null
+ExpectedResult:
+  ExecutionStatus: SUCCEEDED
+  Result:
+    status: STOPPED
+    successCount: 0
+    failureCount: 1
+    readCount: 3
+    totalCount: 3
+    sourceExhausted: true
+    items:
+      - itemId: item-0
+        status: FAILED
+        errorType: ItemStoppedByDistributedMap
+    errorType: TestStop
+ExpectedExecutionHistory:
+  - EventType: DistributedMapStarted
+    SubType: DistributedMap
+    EventId: 2
+    Id: ${ID1}
+    EventTimestamp: '*'
+    DistributedMapStartedDetails:
+      MaxConcurrency: 1
+      Source:
+        Type: INLINE
+      Processor:
+        FunctionName: '*'
+        FunctionResponseTypes:
+          - REPORT_BATCH_ITEM_OUTCOMES
+        BatchSize: 1
+      ResultCollection:
+        Mode: INLINE
+  - EventType: InvocationCompleted
+    EventId: 3
+    EventTimestamp: '*'
+    InvocationCompletedDetails: '*'
+  - EventType: InvocationCompleted
+    EventId: 5
+    EventTimestamp: '*'
+    InvocationCompletedDetails: '*'

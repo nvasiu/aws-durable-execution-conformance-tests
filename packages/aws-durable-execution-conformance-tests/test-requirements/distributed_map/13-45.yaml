@@ -1,0 +1,30 @@
+---
+# 13.45: Distributed map rejects a reader initial state over 32 KB
+description: Distributed map whose reader initial state serializes to more than 32 KB is rejected
+  before the run starts and the execution fails
+handler: |
+  Handler invokes the distributed map operation over a reader function source. The reader's initial
+  state is a string that the handler builds in code by repeating "a" 32769 times. The serialized
+  initial state is therefore larger than 32768 UTF-8 bytes, the 32 KB limit for reader state. No
+  DistributedMap event is recorded. The error is not caught, so the execution fails.
+invocations: |
+  - Handler invokes the distributed map with the reader source and the oversized initial state. The
+    configuration is rejected before any run is created, so no DistributedMap event is checkpointed.
+    The error propagates uncaught and the execution fails.
+Input: null
+ExpectedResult:
+  ExecutionStatus: FAILED
+  Error:
+    ErrorType: '*'
+ExpectedExecutionHistory:
+  - EventType: InvocationCompleted
+    EventId: 2
+    EventTimestamp: '*'
+    InvocationCompletedDetails: '*'
+  - EventType: ExecutionFailed
+    EventId: 3
+    EventTimestamp: '*'
+    ExecutionFailedDetails:
+      Error:
+        Payload:
+          ErrorType: '*'

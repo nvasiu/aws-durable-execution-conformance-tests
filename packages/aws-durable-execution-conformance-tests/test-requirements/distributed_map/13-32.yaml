@@ -1,0 +1,43 @@
+---
+# 13.32: Distributed map accepts a multi-byte inline source exactly at the size limit
+description: Distributed map over inline items holding two-byte UTF-8 characters that measure
+  exactly the 1048576-byte inline source limit in raw UTF-8 bytes is accepted and the run succeeds
+handler: |
+  Handler builds two inline items in code: 262140 characters é (U+00E9, 2 bytes in UTF-8), and 262140
+  characters é followed by 1 letter x. The handler gives the inline source an item serdes that writes
+  compact JSON with non-ASCII characters as raw UTF-8 bytes, not escapes. The compact JSON array of
+  serialized items measures exactly the 1048576-byte limit in raw UTF-8. Handler invokes the
+  distributed map operation over these items, with max-concurrency 1. The processor reports a per-item
+  outcome for each item. The handler returns the summary status.
+invocations: |
+  - Handler builds the items and invokes the distributed map with the raw UTF-8 item serdes. The SDK
+    checkpoints DistributedMapStarted (SubType DistributedMap) carrying the inline source, then the
+    invocation completes and the execution suspends. The service records the terminal event. The
+    invocation completes returning "SUCCEEDED".
+AsyncInvoke: true
+Input: null
+ExpectedResult:
+  ExecutionStatus: SUCCEEDED
+  Result: SUCCEEDED
+ExpectedExecutionHistory:
+  - EventType: DistributedMapStarted
+    SubType: DistributedMap
+    EventId: 2
+    Id: ${ID1}
+    EventTimestamp: '*'
+    DistributedMapStartedDetails:
+      MaxConcurrency: 1
+      Source:
+        Type: INLINE
+      Processor:
+        FunctionName: '*'
+        FunctionResponseTypes:
+          - REPORT_BATCH_ITEM_OUTCOMES
+  - EventType: InvocationCompleted
+    EventId: 3
+    EventTimestamp: '*'
+    InvocationCompletedDetails: '*'
+  - EventType: InvocationCompleted
+    EventId: 5
+    EventTimestamp: '*'
+    InvocationCompletedDetails: '*'

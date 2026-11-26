@@ -1,0 +1,41 @@
+---
+# 13.36: Distributed map accepts the maximum timeout
+description: Distributed map given a timeout of 7776000 seconds, the 90-day maximum, is accepted and
+  a one-item run succeeds
+handler: |
+  Handler invokes the distributed map operation over an inline source of one item, with
+  max-concurrency 1 and a timeout of 7776000 seconds, the 90-day maximum. The processor reports a
+  per-item outcome for each item. The handler returns the summary status.
+invocations: |
+  - Handler invokes the distributed map. The SDK checkpoints DistributedMapStarted (SubType
+    DistributedMap) carrying a timeout of 7776000 seconds, then the invocation completes and the
+    execution suspends. The service records the terminal event. The invocation completes returning
+    "SUCCEEDED".
+AsyncInvoke: true
+Input: null
+ExpectedResult:
+  ExecutionStatus: SUCCEEDED
+  Result: SUCCEEDED
+ExpectedExecutionHistory:
+  - EventType: DistributedMapStarted
+    SubType: DistributedMap
+    EventId: 2
+    Id: ${ID1}
+    EventTimestamp: '*'
+    DistributedMapStartedDetails:
+      MaxConcurrency: 1
+      Source:
+        Type: INLINE
+      Processor:
+        FunctionName: '*'
+        FunctionResponseTypes:
+          - REPORT_BATCH_ITEM_OUTCOMES
+      TimeoutSeconds: 7776000
+  - EventType: InvocationCompleted
+    EventId: 3
+    EventTimestamp: '*'
+    InvocationCompletedDetails: '*'
+  - EventType: InvocationCompleted
+    EventId: 5
+    EventTimestamp: '*'
+    InvocationCompletedDetails: '*'

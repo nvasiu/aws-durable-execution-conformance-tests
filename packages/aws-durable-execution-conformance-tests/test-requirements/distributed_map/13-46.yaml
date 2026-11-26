@@ -1,0 +1,31 @@
+---
+# 13.46: Distributed map rejects a destination key prefix over 900 bytes
+description: Distributed map whose S3 success destination key prefix is longer than 900 UTF-8 bytes
+  is rejected before the run starts and the execution fails
+handler: |
+  Handler invokes the distributed map operation over an inline source of a few small items, with a
+  success destination in S3. The handler builds the destination key prefix in code by repeating "a"
+  901 times, with no trailing slash, so the prefix is 901 UTF-8 bytes long. A destination key prefix
+  can be at most 900 UTF-8 bytes. No DistributedMap event is recorded. The error is not caught, so
+  the execution fails.
+invocations: |
+  - Handler invokes the distributed map with the success destination and the 901-byte key prefix.
+    The configuration is rejected before any run is created, so no DistributedMap event is
+    checkpointed. The error propagates uncaught and the execution fails.
+Input: null
+ExpectedResult:
+  ExecutionStatus: FAILED
+  Error:
+    ErrorType: '*'
+ExpectedExecutionHistory:
+  - EventType: InvocationCompleted
+    EventId: 2
+    EventTimestamp: '*'
+    InvocationCompletedDetails: '*'
+  - EventType: ExecutionFailed
+    EventId: 3
+    EventTimestamp: '*'
+    ExecutionFailedDetails:
+      Error:
+        Payload:
+          ErrorType: '*'

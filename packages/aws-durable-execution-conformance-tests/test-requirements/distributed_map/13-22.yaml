@@ -1,0 +1,30 @@
+---
+# 13.22: Distributed map rejects a retry duration below the minimum
+description: Distributed map given a processor max retry duration of 59 seconds, one below the
+  1-minute minimum, is rejected before any checkpoint and the execution fails
+handler: |
+  Handler invokes the distributed map operation over an inline source of a few small items, with a
+  positive max-concurrency and a processor function that succeeds every item, using a max retry
+  duration of 59 seconds. The minimum is 60 seconds, so the SDK rejects the configuration before
+  writing any checkpoint. The error is not caught, so the execution fails.
+invocations: |
+  - Handler invokes the distributed map with a processor max retry duration of 59 seconds. The SDK
+    rejects the retry duration before starting the operation, so no DistributedMap event is
+    checkpointed. The error propagates uncaught and the execution fails.
+Input: null
+ExpectedResult:
+  ExecutionStatus: FAILED
+  Error:
+    ErrorType: '*'
+ExpectedExecutionHistory:
+  - EventType: InvocationCompleted
+    EventId: 2
+    EventTimestamp: '*'
+    InvocationCompletedDetails: '*'
+  - EventType: ExecutionFailed
+    EventId: 3
+    EventTimestamp: '*'
+    ExecutionFailedDetails:
+      Error:
+        Payload:
+          ErrorType: '*'

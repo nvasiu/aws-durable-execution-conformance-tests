@@ -1,0 +1,41 @@
+---
+# 13.35: Distributed map accepts the maximum max-items-to-read
+description: Distributed map given a max-items-to-read of 100000000, the maximum, is accepted and a
+  one-item run succeeds
+handler: |
+  Handler invokes the distributed map operation over an inline source of one item, with
+  max-concurrency 1 and a max-items-to-read of 100000000, the maximum. The processor reports a
+  per-item outcome for each item. The handler returns the summary status.
+invocations: |
+  - Handler invokes the distributed map. The SDK checkpoints DistributedMapStarted (SubType
+    DistributedMap) carrying the inline source with a max-items-to-read of 100000000, then the
+    invocation completes and the execution suspends. The service records the terminal event. The
+    invocation completes returning "SUCCEEDED".
+AsyncInvoke: true
+Input: null
+ExpectedResult:
+  ExecutionStatus: SUCCEEDED
+  Result: SUCCEEDED
+ExpectedExecutionHistory:
+  - EventType: DistributedMapStarted
+    SubType: DistributedMap
+    EventId: 2
+    Id: ${ID1}
+    EventTimestamp: '*'
+    DistributedMapStartedDetails:
+      MaxConcurrency: 1
+      Source:
+        Type: INLINE
+        MaxItemsToRead: 100000000
+      Processor:
+        FunctionName: '*'
+        FunctionResponseTypes:
+          - REPORT_BATCH_ITEM_OUTCOMES
+  - EventType: InvocationCompleted
+    EventId: 3
+    EventTimestamp: '*'
+    InvocationCompletedDetails: '*'
+  - EventType: InvocationCompleted
+    EventId: 5
+    EventTimestamp: '*'
+    InvocationCompletedDetails: '*'

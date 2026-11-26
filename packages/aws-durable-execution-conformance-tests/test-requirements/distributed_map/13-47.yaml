@@ -1,0 +1,31 @@
+---
+# 13.47: Distributed map rejects a durable execution name prefix of 37 characters
+description: Distributed map whose processor durable execution name prefix is 37 characters long is
+  rejected before any run is created and the execution fails
+handler: |
+  Handler invokes the distributed map operation over an inline source of a few small items with a
+  positive max-concurrency. The handler builds the processor's durable execution name prefix in
+  code by repeating "a" 37 times. A prefix may be at most 36 characters, so the prefix is too long.
+  The configuration is rejected before any run is created. The error is not caught, so the
+  execution fails.
+invocations: |
+  - Handler invokes the distributed map with the 37-character prefix. The configuration is
+    rejected, so no DistributedMap event is checkpointed. The error propagates uncaught and the
+    execution fails.
+Input: null
+ExpectedResult:
+  ExecutionStatus: FAILED
+  Error:
+    ErrorType: '*'
+ExpectedExecutionHistory:
+  - EventType: InvocationCompleted
+    EventId: 2
+    EventTimestamp: '*'
+    InvocationCompletedDetails: '*'
+  - EventType: ExecutionFailed
+    EventId: 3
+    EventTimestamp: '*'
+    ExecutionFailedDetails:
+      Error:
+        Payload:
+          ErrorType: '*'
